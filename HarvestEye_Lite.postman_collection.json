@@ -1,0 +1,827 @@
+{
+  "info": {
+    "_postman_id": "harvesteye-lite-api-collection",
+    "name": "HarvestEye Lite API",
+    "description": "Complete API test collection for HarvestEye Lite enterprise backend.\n\nBase URL: http://127.0.0.1:8000\n\nHow to use:\n1. Run the server: .\\venv\\Scripts\\python manage.py runserver\n2. First call 'Login' — the token is saved automatically.\n3. All protected endpoints use {{access_token}} variable.\n4. Run in order: Auth → Growers → Fields → Varieties → Assets → Dashboard → Reports → Uploads",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" },
+    { "key": "access_token", "value": "", "type": "string" },
+    { "key": "refresh_token", "value": "", "type": "string" },
+    { "key": "grower_id", "value": "1", "type": "string" },
+    { "key": "field_id", "value": "1", "type": "string" },
+    { "key": "variety_id", "value": "1", "type": "string" },
+    { "key": "asset_id", "value": "1", "type": "string" },
+    { "key": "country_id", "value": "1", "type": "string" },
+    { "key": "region_id", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/register/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ravi@harvesteye.com\",\n  \"username\": \"ravi\",\n  \"password\": \"Ravi@2004\",\n  \"confirm_password\": \"Ravi@2004\",\n  \"first_name\": \"Ravi\",\n  \"last_name\": \"Kumar\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register - Validation (password mismatch)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/register/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@test.com\",\n  \"username\": \"testuser\",\n  \"password\": \"Pass@123\",\n  \"confirm_password\": \"WrongPass@123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.access) {",
+                  "  pm.collectionVariables.set('access_token', json.data.access);",
+                  "  pm.collectionVariables.set('refresh_token', json.data.refresh);",
+                  "  console.log('✅ Tokens saved automatically');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/login/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@harvesteye.com\",\n  \"password\": \"Ravi@2004\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login - Wrong Password ❌",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/login/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@harvesteye.com\",\n  \"password\": \"WrongPassword\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.access) {",
+                  "  pm.collectionVariables.set('access_token', json.data.access);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/auth/refresh/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/auth/change-password/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"Ravi@2004\",\n  \"new_password\": \"NewPass@2024\",\n  \"confirm_password\": \"NewPass@2024\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/auth/logout/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Access Protected Without Token ❌",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/growers/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🌍 Countries",
+      "item": [
+        {
+          "name": "Create Country",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('country_id', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/countries/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"United Kingdom\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Countries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/countries/"
+          }
+        },
+        {
+          "name": "Search Countries",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/countries/?search=United",
+              "query": [{ "key": "search", "value": "United" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🗺️ Regions",
+      "item": [
+        {
+          "name": "Create Region",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('region_id', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/regions/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Scotland\",\n  \"country\": {{country_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "List Regions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/regions/"
+          }
+        },
+        {
+          "name": "Filter Regions by Country",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/regions/?country={{country_id}}",
+              "query": [{ "key": "country", "value": "{{country_id}}" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🌱 Growers",
+      "item": [
+        {
+          "name": "Create Grower ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('grower_id', json.data.id);",
+                  "  console.log('✅ grower_id set to ' + json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/growers/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cameron Farms Ltd\",\n  \"country\": {{country_id}},\n  \"region\": {{region_id}},\n  \"email\": \"cameron@farms.co.uk\",\n  \"phone\": \"+44 1234 567890\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Grower - Duplicate Email ❌",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/growers/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Another Farm\",\n  \"country\": {{country_id}},\n  \"region\": {{region_id}},\n  \"email\": \"cameron@farms.co.uk\",\n  \"phone\": \"+44 9999 000000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Grower - Region country mismatch ❌",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/growers/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bad Grower\",\n  \"country\": 999,\n  \"region\": {{region_id}},\n  \"email\": \"badgrower@test.com\",\n  \"phone\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Growers (paginated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/growers/"
+          }
+        },
+        {
+          "name": "Search Growers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/growers/?search=cameron",
+              "query": [{ "key": "search", "value": "cameron" }]
+            }
+          }
+        },
+        {
+          "name": "Filter Growers by Country",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/growers/?country={{country_id}}",
+              "query": [{ "key": "country", "value": "{{country_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Get Grower Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/growers/{{grower_id}}/"
+          }
+        },
+        {
+          "name": "Update Grower",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/growers/{{grower_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+44 9999 111111\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Grower",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/growers/{{grower_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🌾 Fields",
+      "item": [
+        {
+          "name": "Create Field ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('field_id', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/fields/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grower\": {{grower_id}},\n  \"name\": \"North Field A\",\n  \"year\": 2026,\n  \"area\": 120.50,\n  \"irrigation\": true,\n  \"gps\": \"55.8501° N, 4.2518° W\",\n  \"private\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "List Fields",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/fields/"
+          }
+        },
+        {
+          "name": "Filter Fields by Grower",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/fields/?grower={{grower_id}}",
+              "query": [{ "key": "grower", "value": "{{grower_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Filter Fields by Year",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/fields/?year=2026",
+              "query": [{ "key": "year", "value": "2026" }]
+            }
+          }
+        },
+        {
+          "name": "Get Field Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/fields/{{field_id}}/"
+          }
+        },
+        {
+          "name": "Update Field",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/fields/{{field_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"area\": 135.75,\n  \"irrigation\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Field",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/fields/{{field_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🥔 Varieties",
+      "item": [
+        {
+          "name": "Create Variety ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('variety_id', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/varieties/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"field\": {{field_id}},\n  \"potato_variety\": \"Maris Piper\",\n  \"area\": 50.00,\n  \"seed\": 2.5,\n  \"ware\": 45.0,\n  \"sets\": 12000\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Variety - Area Exceeds Field ❌",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/varieties/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"field\": {{field_id}},\n  \"potato_variety\": \"King Edward\",\n  \"area\": 9999.00\n}"
+            }
+          }
+        },
+        {
+          "name": "List Varieties",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/varieties/"
+          }
+        },
+        {
+          "name": "Filter Varieties by Field",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/varieties/?field={{field_id}}",
+              "query": [{ "key": "field", "value": "{{field_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "Search Varieties",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/varieties/?search=Maris",
+              "query": [{ "key": "search", "value": "Maris" }]
+            }
+          }
+        },
+        {
+          "name": "Get Variety Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/varieties/{{variety_id}}/"
+          }
+        },
+        {
+          "name": "Update Variety",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/varieties/{{variety_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sets\": 15000\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Variety",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/varieties/{{variety_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🚜 Assets",
+      "item": [
+        {
+          "name": "Create Asset ✅",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('asset_id', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/assets/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grower\": {{grower_id}},\n  \"machine_name\": \"Grimme SE 170-60\",\n  \"machine_code\": \"HARV-001\",\n  \"asset_type\": \"HARVESTER\",\n  \"status\": \"ACTIVE\",\n  \"assignment_date\": \"2026-01-15\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Asset - Duplicate Code ❌",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/assets/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grower\": {{grower_id}},\n  \"machine_name\": \"Another Machine\",\n  \"machine_code\": \"HARV-001\",\n  \"asset_type\": \"HANDHELD\",\n  \"status\": \"ACTIVE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Assets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/assets/"
+          }
+        },
+        {
+          "name": "Filter Assets by Type",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/assets/?asset_type=HARVESTER",
+              "query": [{ "key": "asset_type", "value": "HARVESTER" }]
+            }
+          }
+        },
+        {
+          "name": "Filter Assets by Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/assets/?status=ACTIVE",
+              "query": [{ "key": "status", "value": "ACTIVE" }]
+            }
+          }
+        },
+        {
+          "name": "Search Assets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/api/assets/?search=Grimme",
+              "query": [{ "key": "search", "value": "Grimme" }]
+            }
+          }
+        },
+        {
+          "name": "Get Asset Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/"
+          }
+        },
+        {
+          "name": "Deactivate Asset",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/deactivate/"
+          }
+        },
+        {
+          "name": "Activate Asset",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/activate/"
+          }
+        },
+        {
+          "name": "Update Asset",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_name\": \"Grimme SE 170-60 (Updated)\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Asset",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/assets/{{asset_id}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Dashboard",
+      "item": [
+        {
+          "name": "KPI Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/dashboard/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📈 Reports",
+      "item": [
+        {
+          "name": "Growers by Country",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/reports/growers-by-country/"
+          }
+        },
+        {
+          "name": "Fields by Year",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/reports/fields-by-year/"
+          }
+        },
+        {
+          "name": "Assets by Grower",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/reports/assets-by-grower/"
+          }
+        },
+        {
+          "name": "Variety Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/reports/variety-summary/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📤 Uploads",
+      "item": [
+        {
+          "name": "Import Growers from Excel ✅",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/uploads/growers/",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Select your growers_template.xlsx file"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Import Growers - No File ❌",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/uploads/growers/",
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📖 API Documentation",
+      "item": [
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/docs/"
+          }
+        },
+        {
+          "name": "OpenAPI Schema (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/schema/"
+          }
+        }
+      ]
+    }
+  ]
+}

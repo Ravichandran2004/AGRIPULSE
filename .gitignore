@@ -1,0 +1,9 @@
+venv/
+*.pyc
+__pycache__/
+db.sqlite3
+.env
+logs/
+mysql_data/
+media/
+static/
